@@ -35,9 +35,18 @@ pipeline {
 
         stage('Show Deployment Details') {
             steps {
-                echo "Project   : ${PROJECT}"
-                echo "Image Tag : ${IMAGE_TAG}"
-                echo "Image     : ${DOCKER_REGISTRY}/${PROJECT}:${IMAGE_TAG}"
+                echo "Project   : ${params.PROJECT}"
+                echo "Image Tag : ${params.IMAGE_TAG}"
+                echo "Image     : ${env.DOCKER_REGISTRY}/${params.PROJECT}:${params.IMAGE_TAG}"
+            }
+        }
+
+        stage('Verify Kubernetes Files') {
+            steps {
+                sh '''
+                    pwd
+                    find infrastructure/kubernate -type f | sort
+                '''
             }
         }
 
@@ -45,7 +54,7 @@ pipeline {
             steps {
                 sh """
                     kubectl apply \
-                    -f infrastructure/kubernate/configmap/${PROJECT}/configmap.yaml
+                    -f infrastructure/kubernate/configmap/${params.PROJECT}/configmap.yml
                 """
             }
         }
@@ -54,7 +63,7 @@ pipeline {
             steps {
                 sh """
                     kubectl apply \
-                    -f infrastructure/kubernate/deployment/${PROJECT}/deployment.yaml
+                    -f infrastructure/kubernate/deployment/${params.PROJECT}/deployment.yml
                 """
             }
         }
@@ -63,8 +72,8 @@ pipeline {
             steps {
                 sh """
                     kubectl set image \
-                    deployment/${PROJECT} \
-                    ${PROJECT}=${DOCKER_REGISTRY}/${PROJECT}:${IMAGE_TAG}
+                    deployment/${params.PROJECT} \
+                    ${params.PROJECT}=${env.DOCKER_REGISTRY}/${params.PROJECT}:${params.IMAGE_TAG}
                 """
             }
         }
@@ -73,7 +82,7 @@ pipeline {
             steps {
                 sh """
                     kubectl apply \
-                    -f infrastructure/kubernate/service/${PROJECT}/service.yaml
+                    -f infrastructure/kubernate/service/${params.PROJECT}/service.yml
                 """
             }
         }
@@ -82,7 +91,7 @@ pipeline {
             steps {
                 sh """
                     kubectl rollout status \
-                    deployment/${PROJECT} \
+                    deployment/${params.PROJECT} \
                     --timeout=120s
                 """
             }
@@ -91,32 +100,33 @@ pipeline {
         stage('Verify') {
             steps {
                 sh """
-                    kubectl get deployment ${PROJECT}
-                    kubectl get pods -l app=${PROJECT}
-                    kubectl get service ${PROJECT}
+                    kubectl get deployment ${params.PROJECT}
+                    kubectl get pods -l app=${params.PROJECT}
+                    kubectl get service ${params.PROJECT}
                 """
             }
         }
     }
 
     post {
+
         success {
             echo """
-            Deployment successful!
+Deployment successful!
 
-            Project   : ${PROJECT}
-            Image Tag : ${IMAGE_TAG}
-            Image     : ${DOCKER_REGISTRY}/${PROJECT}:${IMAGE_TAG}
-            """
+Project   : ${params.PROJECT}
+Image Tag : ${params.IMAGE_TAG}
+Image     : ${env.DOCKER_REGISTRY}/${params.PROJECT}:${params.IMAGE_TAG}
+"""
         }
 
         failure {
             echo """
-            Deployment failed!
+Deployment failed!
 
-            Project   : ${PROJECT}
-            Image Tag : ${IMAGE_TAG}
-            """
+Project   : ${params.PROJECT}
+Image Tag : ${params.IMAGE_TAG}
+"""
         }
     }
 }
