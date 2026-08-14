@@ -19,8 +19,8 @@ spec:
     spec:
       containers:
         - name: report-service
-          image: report-service:rsdev1
-          imagePullPolicy: Never
+          image: sachincomviva/report-service:latest
+          imagePullPolicy: Always
 
           ports:
             - containerPort: 5011
