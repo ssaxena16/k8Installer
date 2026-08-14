@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: Namespace
+
+metadata:
+  name: kafka
+
+  labels:
+    app: kafka
+    environment: dev

@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: report-service
+
+spec:
+  selector:
+    app: report-service
+
+  ports:
+    - port: 5011
+      targetPort: 5011
+
+  type: NodePort

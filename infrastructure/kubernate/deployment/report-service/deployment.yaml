@@ -1,0 +1,36 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: report-service
+  namespace: sachin-dev
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: report-service
+
+  template:
+    metadata:
+      labels:
+        app: report-service
+
+    spec:
+      containers:
+        - name: report-service
+          image: report-service:rsdev1
+          imagePullPolicy: Never
+
+          ports:
+            - containerPort: 5011
+
+          volumeMounts:
+            - name: config-volume
+              mountPath: /config
+              readOnly: true
+
+      volumes:
+        - name: config-volume
+          configMap:
+            name: report-service-config
