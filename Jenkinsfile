@@ -23,6 +23,7 @@ pipeline {
 
     environment {
         DOCKER_REGISTRY = 'sachincomviva'
+        K8S_NAMESPACE = 'sachin-dev'
     }
 
     stages {
@@ -54,7 +55,8 @@ pipeline {
             steps {
                 sh """
                     kubectl apply \
-                    -f infrastructure/kubernate/configmap/${params.PROJECT}/configmap.yml
+                    -f infrastructure/kubernate/configmap/${params.PROJECT}/configmap.yml \
+                    -n ${env.K8S_NAMESPACE}
                 """
             }
         }
@@ -63,7 +65,8 @@ pipeline {
             steps {
                 sh """
                     kubectl apply \
-                    -f infrastructure/kubernate/deployment/${params.PROJECT}/deployment.yml
+                    -f infrastructure/kubernate/deployment/${params.PROJECT}/deployment.yml \
+                    -n -n ${env.K8S_NAMESPACE}
                 """
             }
         }
@@ -73,7 +76,8 @@ pipeline {
                 sh """
                     kubectl set image \
                     deployment/${params.PROJECT} \
-                    ${params.PROJECT}=${env.DOCKER_REGISTRY}/${params.PROJECT}:${params.IMAGE_TAG}
+                    ${params.PROJECT}=${env.DOCKER_REGISTRY}/${params.PROJECT}:${params.IMAGE_TAG} \
+                     -n ${env.K8S_NAMESPACE}
                 """
             }
         }
@@ -82,7 +86,8 @@ pipeline {
             steps {
                 sh """
                     kubectl apply \
-                    -f infrastructure/kubernate/service/${params.PROJECT}/service.yml
+                    -f infrastructure/kubernate/service/${params.PROJECT}/service.yml \
+                    -n -n ${env.K8S_NAMESPACE}
                 """
             }
         }
