@@ -45,7 +45,7 @@ pipeline {
             steps {
                 sh """
                     kubectl apply \
-                    -f infrastructure/configmap/${PROJECT}/configmap.yaml
+                    -f infrastructure/kubernate/configmap/${PROJECT}/configmap.yaml
                 """
             }
         }
@@ -54,7 +54,7 @@ pipeline {
             steps {
                 sh """
                     kubectl apply \
-                    -f infrastructure/deployment/${PROJECT}/deployment.yaml
+                    -f infrastructure/kubernate/deployment/${PROJECT}/deployment.yaml
                 """
             }
         }
@@ -73,7 +73,7 @@ pipeline {
             steps {
                 sh """
                     kubectl apply \
-                    -f infrastructure/service/${PROJECT}/service.yaml
+                    -f infrastructure/kubernate/service/${PROJECT}/service.yaml
                 """
             }
         }
