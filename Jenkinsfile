@@ -8,7 +8,7 @@ pipeline {
             name: 'PROJECT',
             choices: [
                 'payment-service',
-                'order-service',
+                'report-service',
                 'merchant-service'
             ],
             description: 'Select the service to deploy'
