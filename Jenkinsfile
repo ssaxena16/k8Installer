@@ -24,6 +24,7 @@ pipeline {
     environment {
         DOCKER_REGISTRY = 'sachincomviva'
         K8S_NAMESPACE = 'sachin-dev'
+        KUBECONFIG = '/var/jenkins_home/.kube/config'
     }
 
     stages {
@@ -39,6 +40,16 @@ pipeline {
                 echo "Project   : ${params.PROJECT}"
                 echo "Image Tag : ${params.IMAGE_TAG}"
                 echo "Image     : ${env.DOCKER_REGISTRY}/${params.PROJECT}:${params.IMAGE_TAG}"
+                echo "Namespace : ${env.K8S_NAMESPACE}"
+            }
+        }
+
+        stage('Verify Kubernetes Connection') {
+            steps {
+                sh '''
+                    kubectl get nodes
+                    kubectl get namespace ${K8S_NAMESPACE}
+                '''
             }
         }
 
@@ -66,7 +77,7 @@ pipeline {
                 sh """
                     kubectl apply \
                     -f infrastructure/kubernate/deployment/${params.PROJECT}/deployment.yml \
-                    -n -n ${env.K8S_NAMESPACE}
+                    -n ${env.K8S_NAMESPACE}
                 """
             }
         }
@@ -77,7 +88,7 @@ pipeline {
                     kubectl set image \
                     deployment/${params.PROJECT} \
                     ${params.PROJECT}=${env.DOCKER_REGISTRY}/${params.PROJECT}:${params.IMAGE_TAG} \
-                     -n ${env.K8S_NAMESPACE}
+                    -n ${env.K8S_NAMESPACE}
                 """
             }
         }
@@ -87,7 +98,7 @@ pipeline {
                 sh """
                     kubectl apply \
                     -f infrastructure/kubernate/service/${params.PROJECT}/service.yml \
-                    -n -n ${env.K8S_NAMESPACE}
+                    -n ${env.K8S_NAMESPACE}
                 """
             }
         }
@@ -97,6 +108,7 @@ pipeline {
                 sh """
                     kubectl rollout status \
                     deployment/${params.PROJECT} \
+                    -n ${env.K8S_NAMESPACE} \
                     --timeout=120s
                 """
             }
@@ -105,9 +117,18 @@ pipeline {
         stage('Verify') {
             steps {
                 sh """
-                    kubectl get deployment ${params.PROJECT}
-                    kubectl get pods -l app=${params.PROJECT}
-                    kubectl get service ${params.PROJECT}
+                    echo "===== Deployment ====="
+                    kubectl get deployment ${params.PROJECT} \
+                    -n ${env.K8S_NAMESPACE}
+
+                    echo "===== Pods ====="
+                    kubectl get pods \
+                    -l app=${params.PROJECT} \
+                    -n ${env.K8S_NAMESPACE}
+
+                    echo "===== Service ====="
+                    kubectl get service ${params.PROJECT} \
+                    -n ${env.K8S_NAMESPACE}
                 """
             }
         }
@@ -117,20 +138,32 @@ pipeline {
 
         success {
             echo """
+========================================
 Deployment successful!
+========================================
 
 Project   : ${params.PROJECT}
 Image Tag : ${params.IMAGE_TAG}
 Image     : ${env.DOCKER_REGISTRY}/${params.PROJECT}:${params.IMAGE_TAG}
+Namespace : ${env.K8S_NAMESPACE}
+
+========================================
 """
         }
 
         failure {
             echo """
+========================================
 Deployment failed!
+========================================
 
 Project   : ${params.PROJECT}
 Image Tag : ${params.IMAGE_TAG}
+Namespace : ${env.K8S_NAMESPACE}
+
+Please check the failed stage above.
+
+========================================
 """
         }
     }
