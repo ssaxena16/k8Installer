@@ -59,13 +59,13 @@ Namespace : ${env.K8S_NAMESPACE}
                 sh '''
                     echo "Kafka YAML files:"
 
-                    ls -l infrastructure/kafka/
+                    ls -l kafka-infra/kafka/
 
-                    test -f infrastructure/kafka/kafka-nodepool.yaml
-                    test -f infrastructure/kafka/kafka-cluster.yaml
-                    test -f infrastructure/kafka/kafka-topic.yaml
-                    test -f infrastructure/kafka/kafka-ui-deployment.yaml
-                    test -f infrastructure/kafka/kafka-ui-service.yaml
+                    test -f kafka-infra/kafka/kafka-nodepool.yaml
+                    test -f kafka-infra/kafka/kafka-cluster.yaml
+                    test -f kafka-infra/kafka/kafka-topic.yaml
+                    test -f kafka-infra/kafka/kafka-ui-deployment.yaml
+                    test -f kafka-infra/kafka/kafka-ui-service.yaml
 
                     echo "All Kafka YAML files found."
                 '''
@@ -84,7 +84,7 @@ Namespace : ${env.K8S_NAMESPACE}
                     echo "Deploying Kafka NodePool..."
 
                     kubectl apply \
-                        -f infrastructure/kafka/kafka-nodepool.yaml \
+                        -f kafka-infra/kafka/kafka-nodepool.yaml \
                         -n ${K8S_NAMESPACE}
                 '''
             }
@@ -102,7 +102,7 @@ Namespace : ${env.K8S_NAMESPACE}
                     echo "Deploying Kafka Cluster..."
 
                     kubectl apply \
-                        -f infrastructure/kafka/kafka-cluster.yaml \
+                        -f kafka-infra/kafka/kafka-cluster.yaml \
                         -n ${K8S_NAMESPACE}
                 '''
             }
@@ -140,7 +140,7 @@ Namespace : ${env.K8S_NAMESPACE}
                     echo "Deploying Kafka Topic..."
 
                     kubectl apply \
-                        -f infrastructure/kafka/kafka-topic.yaml \
+                        -f kafka-infra/kafka/kafka-topic.yaml \
                         -n ${K8S_NAMESPACE}
                 '''
             }
@@ -158,11 +158,11 @@ Namespace : ${env.K8S_NAMESPACE}
                     echo "Deploying Kafka UI..."
 
                     kubectl apply \
-                        -f infrastructure/kafka/kafka-ui-deployment.yaml \
+                        -f kafka-infra/kafka/kafka-ui-deployment.yaml \
                         -n ${K8S_NAMESPACE}
 
                     kubectl apply \
-                        -f infrastructure/kafka/kafka-ui-service.yaml \
+                        -f kafka-infra/kafka/kafka-ui-service.yaml \
                         -n ${K8S_NAMESPACE}
                 '''
             }
@@ -239,33 +239,33 @@ Namespace : ${env.K8S_NAMESPACE}
                     echo "Deleting Kafka UI..."
 
                     kubectl delete \
-                        -f infrastructure/kafka/kafka-ui-service.yaml \
+                        -f kafka-infra/kafka/kafka-ui-service.yaml \
                         -n ${K8S_NAMESPACE} \
                         --ignore-not-found=true
 
                     kubectl delete \
-                        -f infrastructure/kafka/kafka-ui-deployment.yaml \
+                        -f kafka-infra/kafka/kafka-ui-deployment.yaml \
                         -n ${K8S_NAMESPACE} \
                         --ignore-not-found=true
 
                     echo "Deleting Kafka Topic..."
 
                     kubectl delete \
-                        -f infrastructure/kafka/kafka-topic.yaml \
+                        -f kafka-infra/kafka/kafka-topic.yaml \
                         -n ${K8S_NAMESPACE} \
                         --ignore-not-found=true
 
                     echo "Deleting Kafka Cluster..."
 
                     kubectl delete \
-                        -f infrastructure/kafka/kafka-cluster.yaml \
+                        -f kafka-infra/kafka/kafka-cluster.yaml \
                         -n ${K8S_NAMESPACE} \
                         --ignore-not-found=true
 
                     echo "Deleting Kafka NodePool..."
 
                     kubectl delete \
-                        -f infrastructure/kafka/kafka-nodepool.yaml \
+                        -f kafka-infra/kafka/kafka-nodepool.yaml \
                         -n ${K8S_NAMESPACE} \
                         --ignore-not-found=true
                 '''
