@@ -1,0 +1,306 @@
+pipeline {
+
+    agent any
+
+    parameters {
+
+        choice(
+            name: 'ACTION',
+            choices: [
+                'DEPLOY',
+                'DELETE'
+            ],
+            description: 'Select Kafka deployment action'
+        )
+    }
+
+    environment {
+        K8S_NAMESPACE = 'kafka'
+        KUBECONFIG = '/var/jenkins_home/.kube/config'
+    }
+
+    stages {
+
+        stage('Checkout') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Show Deployment Details') {
+            steps {
+                echo """
+========================================
+Kafka Deployment
+========================================
+Action    : ${params.ACTION}
+Namespace : ${env.K8S_NAMESPACE}
+========================================
+"""
+            }
+        }
+
+        stage('Verify Kubernetes') {
+            steps {
+                sh '''
+                    echo "Checking Kubernetes connection..."
+
+                    kubectl get nodes
+
+                    echo "Checking Kafka namespace..."
+
+                    kubectl get namespace ${K8S_NAMESPACE}
+                '''
+            }
+        }
+
+        stage('Verify Kafka Files') {
+            steps {
+                sh '''
+                    echo "Kafka YAML files:"
+
+                    ls -l infrastructure/kafka/
+
+                    test -f infrastructure/kafka/kafka-nodepool.yaml
+                    test -f infrastructure/kafka/kafka-cluster.yaml
+                    test -f infrastructure/kafka/kafka-topic.yaml
+                    test -f infrastructure/kafka/kafka-ui-deployment.yaml
+                    test -f infrastructure/kafka/kafka-ui-service.yaml
+
+                    echo "All Kafka YAML files found."
+                '''
+            }
+        }
+
+        stage('Deploy Kafka NodePool') {
+            when {
+                expression {
+                    params.ACTION == 'DEPLOY'
+                }
+            }
+
+            steps {
+                sh '''
+                    echo "Deploying Kafka NodePool..."
+
+                    kubectl apply \
+                        -f infrastructure/kafka/kafka-nodepool.yaml \
+                        -n ${K8S_NAMESPACE}
+                '''
+            }
+        }
+
+        stage('Deploy Kafka Cluster') {
+            when {
+                expression {
+                    params.ACTION == 'DEPLOY'
+                }
+            }
+
+            steps {
+                sh '''
+                    echo "Deploying Kafka Cluster..."
+
+                    kubectl apply \
+                        -f infrastructure/kafka/kafka-cluster.yaml \
+                        -n ${K8S_NAMESPACE}
+                '''
+            }
+        }
+
+        stage('Wait for Kafka') {
+            when {
+                expression {
+                    params.ACTION == 'DEPLOY'
+                }
+            }
+
+            steps {
+                sh '''
+                    echo "Waiting for Kafka cluster..."
+
+                    kubectl wait \
+                        --for=condition=Ready \
+                        kafka/kafka \
+                        -n ${K8S_NAMESPACE} \
+                        --timeout=300s
+                '''
+            }
+        }
+
+        stage('Deploy Kafka Topic') {
+            when {
+                expression {
+                    params.ACTION == 'DEPLOY'
+                }
+            }
+
+            steps {
+                sh '''
+                    echo "Deploying Kafka Topic..."
+
+                    kubectl apply \
+                        -f infrastructure/kafka/kafka-topic.yaml \
+                        -n ${K8S_NAMESPACE}
+                '''
+            }
+        }
+
+        stage('Deploy Kafka UI') {
+            when {
+                expression {
+                    params.ACTION == 'DEPLOY'
+                }
+            }
+
+            steps {
+                sh '''
+                    echo "Deploying Kafka UI..."
+
+                    kubectl apply \
+                        -f infrastructure/kafka/kafka-ui-deployment.yaml \
+                        -n ${K8S_NAMESPACE}
+
+                    kubectl apply \
+                        -f infrastructure/kafka/kafka-ui-service.yaml \
+                        -n ${K8S_NAMESPACE}
+                '''
+            }
+        }
+
+        stage('Wait for Kafka UI') {
+            when {
+                expression {
+                    params.ACTION == 'DEPLOY'
+                }
+            }
+
+            steps {
+                sh '''
+                    echo "Waiting for Kafka UI..."
+
+                    kubectl rollout status \
+                        deployment/kafka-ui \
+                        -n ${K8S_NAMESPACE} \
+                        --timeout=180s
+                '''
+            }
+        }
+
+        stage('Verify Deployment') {
+            when {
+                expression {
+                    params.ACTION == 'DEPLOY'
+                }
+            }
+
+            steps {
+                sh '''
+                    echo "========================================"
+                    echo "Kafka Pods"
+                    echo "========================================"
+
+                    kubectl get pods \
+                        -n ${K8S_NAMESPACE}
+
+                    echo "========================================"
+                    echo "Kafka Services"
+                    echo "========================================"
+
+                    kubectl get services \
+                        -n ${K8S_NAMESPACE}
+
+                    echo "========================================"
+                    echo "Kafka Cluster"
+                    echo "========================================"
+
+                    kubectl get kafka \
+                        -n ${K8S_NAMESPACE}
+
+                    echo "========================================"
+                    echo "Kafka Topics"
+                    echo "========================================"
+
+                    kubectl get kafkatopic \
+                        -n ${K8S_NAMESPACE}
+                '''
+            }
+        }
+
+        stage('Delete Kafka') {
+            when {
+                expression {
+                    params.ACTION == 'DELETE'
+                }
+            }
+
+            steps {
+                sh '''
+                    echo "Deleting Kafka UI..."
+
+                    kubectl delete \
+                        -f infrastructure/kafka/kafka-ui-service.yaml \
+                        -n ${K8S_NAMESPACE} \
+                        --ignore-not-found=true
+
+                    kubectl delete \
+                        -f infrastructure/kafka/kafka-ui-deployment.yaml \
+                        -n ${K8S_NAMESPACE} \
+                        --ignore-not-found=true
+
+                    echo "Deleting Kafka Topic..."
+
+                    kubectl delete \
+                        -f infrastructure/kafka/kafka-topic.yaml \
+                        -n ${K8S_NAMESPACE} \
+                        --ignore-not-found=true
+
+                    echo "Deleting Kafka Cluster..."
+
+                    kubectl delete \
+                        -f infrastructure/kafka/kafka-cluster.yaml \
+                        -n ${K8S_NAMESPACE} \
+                        --ignore-not-found=true
+
+                    echo "Deleting Kafka NodePool..."
+
+                    kubectl delete \
+                        -f infrastructure/kafka/kafka-nodepool.yaml \
+                        -n ${K8S_NAMESPACE} \
+                        --ignore-not-found=true
+                '''
+            }
+        }
+    }
+
+    post {
+
+        success {
+            echo """
+========================================
+Kafka Deployment Successful
+========================================
+
+Action    : ${params.ACTION}
+Namespace : ${env.K8S_NAMESPACE}
+
+========================================
+"""
+        }
+
+        failure {
+            echo """
+========================================
+Kafka Deployment Failed
+========================================
+
+Action    : ${params.ACTION}
+Namespace : ${env.K8S_NAMESPACE}
+
+Check the failed stage in Jenkins.
+
+========================================
+"""
+        }
+    }
+}
